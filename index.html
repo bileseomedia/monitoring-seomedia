@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgencyOS Pro - Task & Financial System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0f172a; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-slide { animation: slideIn 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+<!-- ========== HALAMAN LOGIN ========== -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950">
+    <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl">
+        <div class="text-center mb-8">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <i class="fa-solid fa-chart-line text-4xl text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-white">AgencyOS Pro</h1>
+            <p class="text-slate-400 text-sm mt-1">Task Management & Financial System</p>
+        </div>
+        <div class="space-y-5">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-2">Pilih Role</label>
+                <select id="loginRole" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm">
+                    <option value="eksekutor">🔧 Eksekutor - Pengerja Task</option>
+                    <option value="maker">👑 Maker - Bos / Owner</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-2">Nama / Username</label>
+                <input type="text" id="loginName" placeholder="Masukkan nama Anda" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm placeholder:text-slate-500">
+            </div>
+            <button onclick="doLogin()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl transition-all">
+                <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i> Masuk ke Dashboard
+            </button>
+        </div>
+        <div class="mt-6 text-center text-xs text-slate-500">
+            Demo: Eksekutor = "Andi" / Maker = "Sabila"
+        </div>
+    </div>
+</div>
+
+<!-- ========== DASHBOARD UTAMA ========== -->
+<div id="dashboardPage" class="hidden min-h-screen">
+    <!-- TOP BAR -->
+    <div class="bg-slate-900/80 border-b border-slate-800 px-4 md:px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-2 rounded-xl">
+                <i class="fa-solid fa-chart-line text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-white text-lg">AgencyOS Pro</h1>
+                <p class="text-[10px] text-indigo-400 font-semibold" id="roleBadge"></p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="relative">
+                <button onclick="toggleNotifikasi()" class="relative p-2 rounded-xl hover:bg-slate-800 transition">
+                    <i class="fa-regular fa-bell text-slate-400 text-xl"></i>
+                    <span id="notifBadge" class="absolute -top-1 -right-1 hidden w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
+                </button>
+                <div id="notifDropdown" class="absolute right-0 mt-2 w-80 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl hidden z-50">
+                    <div class="p-3 border-b border-slate-800 flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-white">Notifikasi</h3>
+                        <button onclick="markAllNotifRead()" class="text-[10px] text-indigo-400 hover:text-indigo-300">Tandai semua dibaca</button>
+                    </div>
+                    <div id="notifList" class="max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center font-bold text-indigo-400 text-sm" id="userAvatar"></div>
+                <button onclick="logout()" class="text-slate-400 hover:text-white text-sm">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDEBAR + MAIN CONTENT -->
+    <div class="flex flex-col md:flex-row">
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="w-full md:w-64 bg-slate-900/40 border-r border-slate-800 p-4 md:min-h-screen">
+            <nav class="space-y-1.5">
+                <button onclick="switchTab('dashboard')" id="tabDashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white">
+                    <i class="fa-solid fa-chart-line w-5"></i> Dashboard
+                </button>
+                <button onclick="switchTab('clients')" id="tabClients" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-users w-5"></i> Client Hub
+                </button>
+                <button onclick="switchTab('projects')" id="tabProjects" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-folder-open w-5"></i> Project & Task
+                </button>
+                <button onclick="switchTab('taskboard')" id="tabTaskboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white hidden">
+                    <i class="fa-solid fa-clock w-5"></i> Task Board
+                </button>
+                <button onclick="switchTab('finance')" id="tabFinance" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-chart-pie w-5"></i> Finance Hub
+                </button>
+                <button onclick="switchTab('analytics')" id="tabAnalytics" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-globe w-5"></i> Domain & Analytics
+                </button>
+            </nav>
+            <div class="mt-6 pt-6 border-t border-slate-800">
+                <div class="flex items-center gap-3 px-3 py-2">
+                    <i class="fa-solid fa-user text-slate-500"></i>
+                    <span class="text-sm text-slate-400" id="userName"></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 p-4 md:p-6 overflow-auto">
+            <div id="contentContainer">
+                <!-- Konten akan diisi JavaScript -->
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden"></div>
+
+<script>
+    // ========== DATA STORAGE ==========
+    let currentUser = null;
+    let activeTab = 'dashboard';
+    let notifications = [];
+    
+    let state = {
+        users: [
+            { id: 'U001', name: 'Sabila', role: 'maker', avatar: 'SB' },
+            { id: 'U002', name: 'Andi', role: 'eksekutor', avatar: 'AD' },
+            { id: 'U003', name: 'Budi', role: 'eksekutor', avatar: 'BD' }
+        ],
+        clients: [
+            { id: 'CL001', name: 'Budi Santoso', company: 'PT ABC', wa: '081234567890', email: 'budi@ptabc.com', status: 'Aktif', pic: 'Sabila', totalDeal: 25000000, paidAmount: 15000000 },
+            { id: 'CL002', name: 'Siti Aminah', company: 'CV Makmur', wa: '081398765432', email: 'siti@cvmakmur.com', status: 'Aktif', pic: 'Rian', totalDeal: 18000000, paidAmount: 5000000 }
+        ],
+        projects: [
+            { id: 'PRJ001', name: 'Website Company Profile', clientId: 'CL001', status: 'Sedang Dikerjakan', progress: 70, deadline: '2026-06-20', nilai: 5000000, modal: 2000000 },
+            { id: 'PRJ002', name: 'E-Commerce Store', clientId: 'CL002', status: 'Belum Mulai', progress: 0, deadline: '2026-07-15', nilai: 12000000, modal: 4000000 }
+        ],
+        tasks: [
+            { id: 'TSK001', name: '🔍 Cari Domain', projectId: 'PRJ001', estMinutes: 15, fee: 50000, status: 'available', assignedTo: null },
+            { id: 'TSK002', name: '🌐 Setting Hosting', projectId: 'PRJ001', estMinutes: 20, fee: 75000, status: 'available', assignedTo: null },
+            { id: 'TSK003', name: '🎨 Install WordPress', projectId: 'PRJ001', estMinutes: 30, fee: 100000, status: 'available', assignedTo: null }
+        ],
+        assignments: [],
+        domains: [
+            { id: 'DOM001', clientId: 'CL001', domain: 'abc.com', expiredDomain: '2026-06-25', hosting: 'Shared Hosting', expiredHosting: '2026-06-30' }
+        ],
+        operationalExpenses: []
+    };
+    
+    // Helper functions
+    function formatRupiah(num) {
+        return 'Rp ' + (num || 0).toLocaleString('id-ID');
+    }
+    
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        let d = new Date(dateStr);
+        return d.toLocaleDateString('id-ID');
+    }
+    
+    function getDaysRemaining(dateStr) {
+        if (!dateStr) return 999;
+        let today = new Date(); today.setHours(0,0,0,0);
+        let deadline = new Date(dateStr); deadline.setHours(0,0,0,0);
+        return Math.ceil((deadline - today) / (1000*60*60*24));
+    }
+    
+    function showToast(message, type = 'success') {
+        let toast = document.getElementById('toast');
+        let bgColor = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-rose-600' : 'bg-indigo-600');
+        toast.innerHTML = `<div class="flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border ${bgColor} text-white">
+            <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i>
+            <span class="text-sm font-semibold">${message}</span>
+        </div>`;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function addNotification(title, message, type = 'info') {
+        let newNotif = { id: Date.now(), title, message, type, read: false, createdAt: new Date().toISOString() };
+        notifications = [newNotif, ...notifications];
+        saveData();
+        updateNotifUI();
+        showToast(message, type);
+    }
+    
+    function updateNotifUI() {
+        let unread = notifications.filter(n => !n.read).length;
+        let badge = document.getElementById('notifBadge');
+        if (unread > 0) {
+            badge.classList.remove('hidden');
+            badge.innerText = unread > 9 ? '9+' : unread;
+        } else {
+            badge.classList.add('hidden');
+        }
+        let notifList = document.getElementById('notifList');
+        if (notifList) {
+            if (notifications.length === 0) {
+                notifList.innerHTML = '<div class="p-6 text-center text-slate-500 text-sm">Belum ada notifikasi</div>';
+            } else {
+                notifList.innerHTML = notifications.map(n => `
+                    <div class="p-3 border-b border-slate-800/50 ${!n.read ? 'bg-slate-800/30' : ''}">
+                        <div class="flex gap-3">
+                            <div class="p-1.5 rounded-lg ${n.type === 'warning' ? 'bg-amber-500/10' : n.type === 'danger' ? 'bg-rose-500/10' : 'bg-indigo-500/10'}">
+                                <i class="fa-solid ${n.type === 'warning' ? 'fa-triangle-exclamation text-amber-400' : n.type === 'danger' ? 'fa-circle-exclamation text-rose-400' : 'fa-info-circle text-indigo-400'}"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-xs font-bold text-white">${n.title}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${n.message}</p>
+                                <p class="text-[9px] text-slate-500 mt-1">${new Date(n.createdAt).toLocaleTimeString()}</p>
+                            </div>
+                            ${!n.read ? `<button onclick="markNotifRead(${n.id})" class="text-[9px] text-indigo-400">Tandai</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+    }
+    
+    function markNotifRead(id) {
+        notifications = notifications.map(n => n.id === id ? { ...n, read: true } : n);
+        saveData();
+        updateNotifUI();
+    }
+    
+    function markAllNotifRead() {
+        notifications = notifications.map(n => ({ ...n, read: true }));
+        saveData();
+        updateNotifUI();
+    }
+    
+    function toggleNotifikasi() {
+        let dropdown = document.getElementById('notifDropdown');
+        dropdown.classList.toggle('hidden');
+    }
+    
+    function saveData() {
+        let allData = { state, notifications };
+        localStorage.setItem('agencyos_data', JSON.stringify(allData));
+    }
+    
+    function loadData() {
+        let saved = localStorage.getItem('agencyos_data');
+        if (saved) {
+            try {
+                let parsed = JSON.parse(saved);
+                state = parsed.state;
+                notifications = parsed.notifications || [];
+            } catch(e) {}
+        }
+        updateNotifUI();
+    }
+    
+    // Auto check deadlines
+    setInterval(() => {
+        let newNotifs = [];
+        state.projects.forEach(p => {
+            let daysLeft = getDaysRemaining(p.deadline);
+            if (daysLeft <= 3 && daysLeft > 0 && p.status !== 'Selesai') {
+                let client = state.clients.find(c => c.id === p.clientId);
+                newNotifs.push({ title: '⚠️ Deadline Mendekat!', message: `Proyek "${p.name}" (${client?.company}) deadline ${daysLeft} hari lagi!`, type: 'warning' });
+            }
+        });
+        state.domains.forEach(d => {
+            let daysDom = getDaysRemaining(d.expiredDomain);
+            if (daysDom <= 30 && daysDom > 0) {
+                let client = state.clients.find(c => c.id === d.clientId);
+                newNotifs.push({ title: '⚠️ Domain Akan Expired!', message: `Domain ${d.domain} (${client?.company}) expired ${daysDom} hari lagi!`, type: 'danger' });
+            }
+        });
+        newNotifs.forEach(n => addNotification(n.title, n.message, n.type));
+    }, 60000);
+    
+    // ========== LOGIN ==========
+    function doLogin() {
+        let role = document.getElementById('loginRole').value;
+        let name = document.getElementById('loginName').value.trim();
+        if (!name) { alert('Masukkan nama!'); return; }
+        let user = state.users.find(u => u.name.toLowerCase() === name.toLowerCase());
+        if (!user) {
+            user = { id: 'U' + (state.users.length+1), name: name, role: role, avatar: name.substring(0,2).toUpperCase() };
+            state.users.push(user);
+            saveData();
+        }
+        currentUser = user;
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('dashboardPage').classList.remove('hidden');
+        document.getElementById('userName').innerText = currentUser.name;
+        document.getElementById('userAvatar').innerText = currentUser.avatar;
+        document.getElementById('roleBadge').innerHTML = currentUser.role === 'maker' ? '👑 Owner' : '🔧 Eksekutor';
+        
+        // Show/hide Task Board menu
+        if (currentUser.role === 'eksekutor') {
+            document.getElementById('tabTaskboard').classList.remove('hidden');
+        } else {
+            document.getElementById('tabTaskboard').classList.add('hidden');
+        }
+        
+        switchTab('dashboard');
+        addNotification('Selamat Datang', `Halo ${currentUser.name}, selamat datang di AgencyOS Pro!`, 'success');
+    }
+    
+    function logout() {
+        currentUser = null;
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('dashboardPage').classList.add('hidden');
+    }
+    
+    // ========== TAB NAVIGATION ==========
+    function switchTab(tab) {
+        activeTab = tab;
+        let btns = ['dashboard', 'clients', 'projects', 'taskboard', 'finance', 'analytics'];
+        btns.forEach(t => {
+            let btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+            if (btn) {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('text-slate-400');
+            }
+        });
+        let activeBtn = document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`);
+        if (activeBtn) {
+            activeBtn.classList.add('bg-indigo-600', 'text-white');
+            activeBtn.classList.remove('text-slate-400');
+        }
+        renderCurrentTab();
+    }
+    
+    function renderCurrentTab() {
+        let container = document.getElementById('contentContainer');
+        if (activeTab === 'dashboard') renderDashboard(container);
+        else if (activeTab === 'clients') renderClients(container);
+        else if (activeTab === 'projects') renderProjects(container);
+        else if (activeTab === 'taskboard') renderTaskBoard(container);
+        else if (activeTab === 'finance') renderFinance(container);
+        else if (activeTab === 'analytics') renderAnalytics(container);
+    }
+    
+    // ========== STATS ==========
+    function getStats() {
+        let totalIncome = state.clients.reduce((s,c) => s + (c.paidAmount||0), 0);
+        let totalFeeOut = state.assignments.filter(a => a.completed).reduce((s,a) => s + a.fee, 0);
+        let totalOperasional = state.operationalExpenses.reduce((s,o) => s + o.amount, 0);
+        let availableTasks = state.tasks.filter(t => t.status === 'available').length;
+        let completedTasks = state.assignments.filter(a => a.completed).length;
+        let executorEarnings = {};
+        state.assignments.filter(a => a.completed).forEach(a => {
+            executorEarnings[a.executorName] = (executorEarnings[a.executorName] || 0) + a.fee;
+        });
+        return { totalIncome, totalFeeOut, totalOperasional, profit: totalIncome - totalFeeOut - totalOperasional, availableTasks, completedTasks, executorEarnings };
+    }
+    
+    // ========== DASHBOARD ==========
+    function renderDashboard(container) {
+        let stats = getStats();
+        container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 p-5 rounded-2xl shadow-lg"><p class="text-white/80 text-xs">Total Klien</p><p class="text-white text-2xl font-bold mt-1">${state.clients.length}</p></div>
+                <div class="bg-gradient-to-r from-emerald-600 to-emerald-700 p-5 rounded-2xl shadow-lg"><p class="text-white/80 text-xs">Pendapatan</p><p class="text-white text-2xl font-bold mt-1">${formatRupiah(stats.totalIncome)}</p></div>
+                <div class="bg-gradient-to-r from-amber-600 to-amber-700 p-5 rounded-2xl shadow-lg"><p class="text-white/80 text-xs">Profit Bersih</p><p class="text-white text-2xl font-bold mt-1">${formatRupiah(stats.profit)}</p></div>
+                <div class="bg-gradient-to-r from-purple-600 to-purple-700 p-5 rounded-2xl shadow-lg"><p class="text-white/80 text-xs">Task Tersedia</p><p class="text-white text-2xl font-bold mt-1">${stats.availableTasks}</p></div>
+            </div>
+            <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5 mb-6">
+                <h3 class="font-bold text-white mb-3">⚠️ Pemberitahuan Penting</h3>
+                <div id="alertContainer"></div>
+            </div>
+        `;
+        let alertContainer = document.getElementById('alertContainer');
+        let alerts = [];
+        state.projects.forEach(p => {
+            let days = getDaysRemaining(p.deadline);
+            if (days <= 7 && days > 0 && p.status !== 'Selesai') {
+                let client = state.clients.find(c => c.id === p.clientId);
+                alerts.push(`<div class="p-3 mb-2 bg-rose-500/10 border border-rose-500/20 rounded-xl"><p class="text-xs font-bold text-rose-400">⚠️ Deadline Mendekat!</p><p class="text-xs text-slate-300">${p.name} - ${client?.company} (${days} hari lagi)</p></div>`);
+            }
+        });
+        state.domains.forEach(d => {
+            let days = getDaysRemaining(d.expiredDomain);
+            if (days <= 30 && days > 0) {
+                let client = state.clients.find(c => c.id === d.clientId);
+                alerts.push(`<div class="p-3 mb-2 bg-amber-500/10 border border-amber-500/20 rounded-xl"><p class="text-xs font-bold text-amber-400">⚠️ Domain Akan Expired!</p><p class="text-xs text-slate-300">${d.domain} - ${client?.company} (${days} hari lagi)</p></div>`);
+            }
+        });
+        alertContainer.innerHTML = alerts.length ? alerts.join('') : '<p class="text-slate-500 text-sm">Tidak ada pemberitahuan penting</p>';
+    }
+    
+    // ========== CLIENTS ==========
+    function renderClients(container) {
+        container.innerHTML = `
+            <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex justify-between items-center"><h3 class="font-bold text-white">Daftar Klien</h3><button onclick="showAddClientModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm">+ Tambah</button></div>
+                <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-800/50"><tr class="text-slate-400 text-xs"><th class="p-4">Nama</th><th class="p-4">Perusahaan</th><th class="p-4">Kontak</th><th class="p-4">Status</th><th class="p-4">Deal</th><th class="p-4">Terbayar</th></tr></thead><tbody class="divide-y divide-slate-800/50">${state.clients.map(c => `<tr><td class="p-4 font-semibold text-white">${c.name}</td><td class="p-4 text-slate-300">${c.company}</td><td class="p-4 text-slate-400">${c.wa}</td><td class="p-4"><span class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400">${c.status}</span></td><td class="p-4 text-slate-300">${formatRupiah(c.totalDeal)}</td><td class="p-4 text-emerald-400">${formatRupiah(c.paidAmount)}</td></tr>`).join('')}</tbody></table></div>
+            </div>
+        `;
+    }
+    
+    // ========== PROJECTS ==========
+    function renderProjects(container) {
+        container.innerHTML = `
+            <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="p-5 border-b border-slate-800"><h3 class="font-bold text-white">Daftar Proyek</h3></div>
+                <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-800/50"><tr class="text-slate-400 text-xs"><th class="p-4">Proyek</th><th class="p-4">Klien</th><th class="p-4">Status</th><th class="p-4">Progress</th><th class="p-4">Deadline</th><th class="p-4">Nilai</th></tr></thead><tbody class="divide-y divide-slate-800/50">${state.projects.map(p => { let c = state.clients.find(cl => cl.id === p.clientId); let days = getDaysRemaining(p.deadline); return `<tr><td class="p-4 font-semibold text-white">${p.name}</td><td class="p-4 text-slate-300">${c?.company}</td><td class="p-4"><span class="px-2 py-1 rounded-full text-[10px] font-bold ${p.status === 'Selesai' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">${p.status}</span></td><td class="p-4"><div class="flex items-center gap-2"><div class="w-20 bg-slate-800 rounded-full h-1.5"><div class="h-full bg-indigo-500 rounded-full" style="width:${p.progress}%"></div></div><span class="text-xs">${p.progress}%</span></div></td><td class="p-4 ${days <= 7 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${p.deadline}</td><td class="p-4 text-slate-300">${formatRupiah(p.nilai)}</td></tr>` }).join('')}</tbody></table></div>
+            </div>
+        `;
+    }
+    
+    // ========== TASK BOARD ==========
+    function renderTaskBoard(container) {
+        let availableTasks = state.tasks.filter(t => t.status === 'available');
+        let myTasks = state.assignments.filter(a => a.executorId === currentUser.id && !a.completed);
+        container.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5"><h3 class="font-bold text-white mb-4"><i class="fa-regular fa-clock text-emerald-400 mr-2"></i>Task Tersedia</h3><div id="availableTasksList" class="space-y-3"></div></div>
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5"><h3 class="font-bold text-white mb-4"><i class="fa-regular fa-circle-check text-amber-400 mr-2"></i>Task Dikerjakan</h3><div id="myTasksList" class="space-y-3"></div></div>
+            </div>
+        `;
+        let availableDiv = document.getElementById('availableTasksList');
+        if (availableTasks.length === 0) {
+            availableDiv.innerHTML = '<p class="text-center text-slate-500 py-8">Belum ada task tersedia</p>';
+        } else {
+            availableDiv.innerHTML = availableTasks.map(t => {
+                let p = state.projects.find(pr => pr.id === t.projectId);
+                return `<div class="p-4 bg-slate-800/30 rounded-xl border border-slate-700/50"><div class="flex justify-between items-start"><div><p class="font-bold text-white">${t.name}</p><div class="flex gap-3 mt-2"><span class="text-xs text-slate-400"><i class="fa-regular fa-clock"></i> ${t.estMinutes} menit</span><span class="text-xs text-emerald-400 font-semibold">${formatRupiah(t.fee)}</span>${p ? `<span class="text-xs text-slate-500">Proyek: ${p.name}</span>` : ''}</div></div><button onclick="takeTask('${t.id}')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm">Ambil</button></div></div>`;
+            }).join('');
+        }
+        let myDiv = document.getElementById('myTasksList');
+        if (myTasks.length === 0) {
+            myDiv.innerHTML = '<p class="text-center text-slate-500 py-8">Belum ada task yang diambil</p>';
+        } else {
+            myDiv.innerHTML = myTasks.map(a => {
+                let t = state.tasks.find(ts => ts.id === a.taskId);
+                return `<div class="p-4 bg-slate-800/30 rounded-xl border border-amber-500/30"><div class="flex justify-between items-start"><div><p class="font-bold text-white">${t?.name}</p><div class="flex gap-3 mt-2"><span class="text-xs text-emerald-400 font-semibold">${formatRupiah(t?.fee)}</span></div></div><div class="flex gap-2"><input type="number" id="timeSpent_${a.id}" placeholder="Menit" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><button onclick="completeTask('${a.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Selesai</button></div></div></div>`;
+            }).join('');
+        }
+    }
+    
+    function takeTask(taskId) {
+        let task = state.tasks.find(t => t.id === taskId);
+        if (!task || task.status !== 'available') { showToast('Task tidak tersedia!', 'error'); return; }
+        task.status = 'assigned';
+        let newAssign = { id: 'A' + Date.now(), taskId: taskId, executorId: currentUser.id, executorName: currentUser.name, fee: task.fee, assignedAt: new Date().toISOString(), completed: false, timeSpent: null };
+        state.assignments.push(newAssign);
+        saveData();
+        renderTaskBoard(document.getElementById('contentContainer'));
+        showToast(`✅ Task "${task.name}" berhasil diambil!`);
+        addNotification('Task Diambil', `Kamu mengambil task "${task.name}"`, 'info');
+    }
+    
+    function completeTask(assignId) {
+        let assign = state.assignments.find(a => a.id === assignId);
+        if (!assign || assign.completed) return;
+        let timeSpent = parseInt(document.getElementById(`timeSpent_${assignId}`)?.value);
+        if (!timeSpent || timeSpent <= 0) { showToast('Masukkan waktu!', 'error'); return; }
+        let task = state.tasks.find(t => t.id === assign.taskId);
+        if (task) task.status = 'available';
+        assign.completed = true;
+        assign.timeSpent = timeSpent;
+        assign.completedDate = new Date().toISOString();
+        saveData();
+        renderTaskBoard(document.getElementById('contentContainer'));
+        showToast(`✅ Selesai! Dapat ${formatRupiah(assign.fee)} dalam ${timeSpent} menit`);
+        addNotification('Task Selesai', `Task "${task?.name}" selesai! Kamu mendapat ${formatRupiah(assign.fee)}`, 'success');
+    }
+    
+    // ========== FINANCE ==========
+    function renderFinance(container) {
+        let stats = getStats();
+        container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 text-center"><p class="text-slate-400 text-sm">Total Pendapatan</p><p class="text-2xl font-bold text-emerald-400 mt-2">${formatRupiah(stats.totalIncome)}</p></div>
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 text-center"><p class="text-slate-400 text-sm">Total Pengeluaran</p><p class="text-2xl font-bold text-rose-400 mt-2">${formatRupiah(stats.totalFeeOut + stats.totalOperasional)}</p></div>
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 text-center"><p class="text-slate-400 text-sm">Laba Bersih</p><p class="text-2xl font-bold text-indigo-400 mt-2">${formatRupiah(stats.profit)}</p></div>
+            </div>
+            <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5"><h3 class="font-bold text-white mb-4">📊 Pendapatan per Eksekutor</h3>${Object.entries(stats.executorEarnings).map(([name, earning]) => `<div class="flex justify-between items-center p-3 bg-slate-800/30 rounded-xl mb-2"><span class="font-semibold text-white">${name}</span><span class="text-emerald-400 font-bold">${formatRupiah(earning)}</span></div>`).join('') || '<p class="text-center text-slate-500 py-4">Belum ada data</p>'}</div>
+        `;
+    }
+    
+    // ========== ANALYTICS ==========
+    function renderAnalytics(container) {
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${state.domains.map(d => {
+            let c = state.clients.find(cl => cl.id === d.clientId);
+            let daysDom = getDaysRemaining(d.expiredDomain);
+            let isWarn = daysDom <= 30;
+            return `<div class="bg-slate-900/40 border ${isWarn ? 'border-rose-500/30 bg-rose-500/5' : 'border-slate-800'} rounded-2xl p-5"><div class="flex justify-between"><div><p class="text-xs text-indigo-400 font-bold">${c?.company}</p><p class="text-lg font-bold text-white">${d.domain}</p></div>${isWarn ? '<i class="fa-solid fa-circle-exclamation text-rose-400 text-xl"></i>' : ''}</div><div class="space-y-2 mt-3"><div class="flex justify-between"><span class="text-slate-400 text-sm">Domain Expired:</span><span class="${daysDom <= 30 ? 'text-rose-400 font-bold' : 'text-slate-300'}">${d.expiredDomain} (${daysDom} hari)</span></div></div>${isWarn ? `<a href="https://wa.me/${c?.wa}?text=Halo%20${c?.name},%20domain%20${d.domain}%20akan%20segera%20habis" target="_blank" class="mt-4 block text-center py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 rounded-xl text-xs font-bold transition">Kirim Pengingat WA</a>` : ''}</div>`;
+        }).join('')}</div>`;
+    }
+    
+    function showAddClientModal() { alert('Fitur tambah client akan segera hadir!'); }
+    
+    // ========== INIT ==========
+    loadData();
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('dashboardPage').classList.add('hidden');
+    
+    // Expose functions to global
+    window.doLogin = doLogin;
+    window.logout = logout;
+    window.switchTab = switchTab;
+    window.takeTask = takeTask;
+    window.completeTask = completeTask;
+    window.toggleNotifikasi = toggleNotifikasi;
+    window.markNotifRead = markNotifRead;
+    window.markAllNotifRead = markAllNotifRead;
+    window.showAddClientModal = showAddClientModal;
+</script>
+</body>
+</html>
